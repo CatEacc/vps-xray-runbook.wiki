@@ -1,19 +1,58 @@
-# Cloudflare 优选与实战排障手册（一线真实踩坑汇总）
+# Cloudflare 优选与实战排障手册（逐屏实拍 + 一线真实踩坑）
 
-本页汇总我们在数百台实机部署与维护中遇到的真实高频故障，每一条都有精确根因与一步到位的解法。更多原理科普见 https://cateacc.github.io/archives/ 。
+本页汇总我们在数百台实机部署与维护中遇到的真实高频故障，以及 **Cloudflare 小黄云救砖（4 连拍）** 与 **自有域名 REALITY 偷自己（2 连拍）** 完整实拍步骤。更多原理科普见 https://cateacc.github.io/archives/ 。
 
-## 一、Cloudflare CDN 优选（XHTTP + TLS / WS + TLS）防断流配置
+---
 
-当机房直连晚高峰丢包严重或 IP 被墙需要救活时，套 Cloudflare CDN 是最稳的方案：
+## 一、IP 被墙 / 晚高峰卡顿：Cloudflare CDN 优选救砖（3 步逐屏实拍）
 
-1. **优先选 `VLESS + XHTTP + TLS`**（v2rayN / v2rayNG / 新版 Shadowrocket 全支持）：
-   - 服务端 `xhttpSettings` 设 `path: "/vless-xhttp"`，**必须把 `mode` 设为 `"packet-up"`**；
-   - **真实踩坑**：如果留空或设成 `mode: "auto"`，Shadowrocket 过 Cloudflare 缓冲层时极易出现「能开 Google 首页，但点搜索结果外链打不开 / 后台 0 流量」的假死现象；
-   - 客户端链接务必带上 `&fp=chrome`。
-2. **用 Origin Rule 把 443 回源到非 443 端口**：
-   - 如果 443 端口已经留给了 REALITY，可以让 CF-XHTTP/WS 监听在 `2053` 或 `2083`，在 Cloudflare 后台 `Rules -> Origin Rules` 配置把 `cf.你的域名` 的 `443` 回源到 `2053`，客户端就能继续走标准 443 端口（轻松穿透校园网和公司防火墙）。
+如果你的 VPS IP 不幸被墙了，或者廉价普通机房晚高峰丢包严重，只需要一个托管在 Cloudflare 的自有域名，照下面 3 步就能救活并跑出企业级优选速度（无域名请直接用免域名的 REALITY 或 Hysteria 2）。
 
-## 二、常见真实报错一分钟定位
+### 1.1 Cloudflare 添加小黄云 DNS 解析
+进 Cloudflare 后台 -> 选中域名 -> 左侧点 `DNS` -> 添加 `A` 记录：名称填 `cf`，IPv4 填你的 VPS 公网 IP，**代理状态必须点亮橙色小黄云（已代理）**，点保存：
+
+![添加 A 记录并点亮橙色小黄云（已代理）](https://raw.githubusercontent.com/CatEacc/vps-xray-runbook/main/docs/images/guide_cf_dns.png)
+
+### 1.2 SSL/TLS 加密模式选「完整（Full）」
+左侧点 `SSL/TLS` -> `概述`，把加密模式改为 **「完整（Full）」** 并保存（切勿选「灵活」会重定向死循环，也别选「完整（严格）」自签证书必报 526）：
+
+![SSL/TLS 加密模式选择「完整（Full）」并保存](https://raw.githubusercontent.com/CatEacc/vps-xray-runbook/main/docs/images/guide_cf_ssl_full.png)
+
+### 1.3 VPS 跑脚本选模式 `[2]`（一次输出 3 条跨段优选链接）
+运行 `setup.sh`（或 `pure.sh`）-> 选 **`[2]` Cloudflare CDN 优选** -> 回源端口回车默认 `2053` -> 输入 `cf.你的域名.com`。脚本已将优选入口错开到 4 个独立 CF 企业 IP 段（`104.18.*` / `172.64.*` / `162.159.*` / `104.16.*`，也支持填 CloudflareST 自测 IP），直接回车选 `[1]`：
+
+![脚本选模式 [2]，4 个独立 CF IP 段优选入口任选](https://raw.githubusercontent.com/CatEacc/vps-xray-runbook/main/docs/images/guide_cf_opt_menu.png)
+
+跑完不仅会打印主选优选二维码，还会自动附带 2 条跨 IP 段备用链接；全部导入客户端在本地一键测真连接延迟，哪个段在你家宽带快就切哪个：
+
+![部署完成自动输出主选 + 2 条跨段备用链接](https://raw.githubusercontent.com/CatEacc/vps-xray-runbook/main/docs/images/guide_cf_opt_3links.png)
+
+### Cloudflare 优选三条铁律（必看）
+1. **端口白名单**：CF 免费版小黄云 HTTPS 只支持固定 6 个端口（`443 / 2053 / 2083 / 2087 / 2096 / 8443`）；
+2. **换优选不改 Host / SNI**：以后在客户端手动换其他优选 IP 或优选域名时，**只改「服务器地址（Address）」**，Host 和 SNI 必须保持你自己的域名不变；
+3. **XHTTP 模式防假死 + Origin Rule 443 回源**：
+   - 使用 `VLESS + XHTTP + TLS` 时，服务端 `xhttpSettings.mode` **必须显式设为 `"packet-up"`**（留空或 `"auto"` 在小火箭过 CF 缓冲层时极易出现「能开 Google 首页，点搜索结果打不开 / 后台 0 流量」的假死），客户端链接务必带 `&fp=chrome`；
+   - 如果 443 端口已留给 REALITY，让 CF-XHTTP/WS 监听在 `2053`，再到 Cloudflare 后台 `Rules -> Origin Rules` 把 `cf.你的域名` 的 `443` 回源到 `2053`，客户端就能继续走标准 `443` 端口穿透校园网和公司防火墙。
+
+---
+
+## 二、进阶：有自有域名想「REALITY 偷自己」（零 ASN 差异，2 步实拍）
+
+如果手里有闲置域名，想彻底消除机房 IP 与外部大厂 SNI 的 ASN 差异，只需 2 步：
+
+### 2.1 Cloudflare 添加灰云 A 记录（务必关闭小黄云）
+在 Cloudflare 添加一条指向本机 IP 的 `A` 记录（如 `self`），代理状态**必须关掉小黄云**，保持灰色「仅 DNS」：
+
+![添加灰云（仅 DNS）A 记录，务必关闭小黄云](https://raw.githubusercontent.com/CatEacc/vps-xray-runbook/main/docs/images/guide_self_steal_dns.png)
+
+### 2.2 脚本 SNI 菜单选 `[5]` 偷自己域名（Caddy 自动建站）
+跑 `setup.sh` 选模式 `[1]` -> 到 SNI 菜单时选 **`[5]` 偷自己域名** 并输入域名。脚本会自动装 Caddy、签发 Let's Encrypt TLS 1.3 证书、把回落指向 `127.0.0.1:8443` 并用独立 nftables 规则封锁外网直连 8443；部署完浏览器直接打开 `https://你的域名` 看到正常网页即验收通过：
+
+![REALITY SNI 菜单选 [5] 偷自己域名全自动部署](https://raw.githubusercontent.com/CatEacc/vps-xray-runbook/main/docs/images/guide_self_steal_menu.png)
+
+---
+
+## 三、一线高频真实报错 1 分钟定位
 
 ### 1. `REALITY: received real certificate`（客户端拿到了伪装站真证书被拒连）
 - **根因**：自 Xray `v26.7.11+` 起，若 `realitySettings.minClientVer` 留空 `""`，服务端默认强制客户端版本 `>= 26.3.27`，导致 Mihomo / sing-box 及部分旧版小火箭握手直接失败。
@@ -33,7 +72,7 @@
 - **铁律**：开启 Sniffing 时务必同时勾选 **`routeOnly: true`**（仅用于路由判断，不篡改客户端原本连接的目标 IP，避免破坏 CF 优选 IP 和游戏直连）。
 
 ### 4. 服务器重启后 `BBR` / `tcp_fastopen` 被系统打回默认值
-- **根因**：Debian / Ubuntu 云镜像自带 `/usr/lib/sysctl.d/99-sysctl.conf`，按 ASCII 字典序 `s > p`，如果你把调优文件叫 `99-proxy-tuning.conf`，重启时会被系统文件覆盖！
+- **根因**：Debian / Ubuntu 云镜像自带 `/usr/lib/sysctl.d/99-sysctl.conf`，按 ASCII 字典序 `s > p`，如果把调优文件叫 `99-proxy-tuning.conf`，重启时会被系统文件覆盖！
 - **解法**：调优文件名必须用 **`99-zzz-proxy-tuning.conf`**（字典序垫底），并写入 `/etc/modules-load.d/99-proxy.conf` 预加载 `tcp_bbr` 与 `nf_conntrack`。
 
 ### 5. 为什么默认封禁出站 `TCP 25`（SMTP）？
@@ -42,7 +81,9 @@
 ### 6. 拥塞控制怎么选：`BBRv1 + fq` 还是 `BBRv3`？
 - **实测结论**：在晚高峰丢包 5%~10% 的跨境公网 VPS 上，Linux 主线自带的 **`BBRv1 + fq`** 重传积极、实际单流吞吐更高；BBRv3 为了强调与 CUBIC 公平共存，遇丢包更保守，反而压低跨境吞吐，不建议盲目换内核装 BBRv3。
 
-## 三、客户端排障速查
+---
+
+## 四、客户端排障速查
 
 - **测速虚高或显示 20ms 到美国**：中转节点用 **Connect / URL Test**，自建直连节点用 **TCPing / RTT**；FlClash / Clash Party 桌面端务必开启 **「统一延迟」**（详见 [测速与延迟真相](https://cateacc.github.io/posts/latency-and-speedtest/)）。
 - **开代理后淘宝/微信变慢**：切回 **Rule 规则模式**，配置国内 DNS `223.5.5.5` / `119.29.29.29` + 海外远端解析（详见 [DNS 分流解析](https://cateacc.github.io/posts/dns-split-and-leak/)）。
