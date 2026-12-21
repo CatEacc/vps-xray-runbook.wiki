@@ -147,7 +147,11 @@ https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_anti
 https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/shadowrocket_ai_antileak.conf
 ```
 
-> 更多客户端与 Clash/Mihomo 规则见：[四端完整导入指南](https://github.com/CatEacc/vps-ip-check/blob/main/docs/CLIENT_GUIDE.md)。
+> **手机端防漏最后 3 项检查**：
+> - **iPhone 小火箭**：进底部 `设置 -> UDP` 开启 **「禁用 STUN」**（网页音视频通话受影响时按需关回）；Safari 用户关闭手机 `系统设置 -> Apple 账户 -> iCloud -> 专用代理`，防止流量绕开小火箭；
+> - **Android v2rayNG**：若自检提示 DNS 泄露或流量绕过代理，去手机 `系统设置 -> 网络与互联网 -> 私人 DNS` 设为 **关闭**；节点不支持 IPv6 时顺手在客户端关掉 IPv6 路由。
+>
+> 更多客户端与一键复制体验见：[30 秒四端极速上手页](https://cateacc.github.io/start.html) · [四端完整导入指南](https://github.com/CatEacc/vps-ip-check/blob/main/docs/CLIENT_GUIDE.md)。
 
 ---
 
