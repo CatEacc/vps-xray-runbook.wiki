@@ -1,6 +1,4 @@
-# Xray 一键搭建详细图文教程（纯小白逐屏实拍版，照红框点就能通）
-
-> 官网完整版与更多避坑专栏：https://cateacc.github.io/posts/xray-beginner-guide/
+> 官网完整版与更多避坑专栏：https://cateacc.github.io/posts/xray-beginner-guide/ · [脚本详解](https://cateacc.github.io/posts/xray-script/)
 
 **先用 3 句大白话看懂我们在干嘛（不用记任何英文术语）：**
 1. **买 VPS** = 租一台放在海外、24 小时不关机的云电脑；
@@ -112,7 +110,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-xray-runbook/mai
 - `v2rayN`：在上方官方 Releases 下载（M 芯片选 `v2rayN-macos-arm64.dmg`，Intel 选 `v2rayN-macos-64.dmg`）；
   > **Mac 开 Tun 弹窗提示**：打开底部「启用 Tun」如果弹出「系统的 sudo 密码」，不是新设密码，直接输入你 Mac 电脑的开机解锁密码点确定（只用浏览器也可点取消并关掉 Tun，只开「自动配置系统代理」）。
 - `FlClash`：去 [FlClash 官方 Releases](https://github.com/chen08209/FlClash/releases) 下载对应芯片安装包，导入后保持 **Rule（规则模式）+ TUN**，并在设置里打开 **「统一延迟」**。
-- 习惯 Clash / Mihomo 系客户端的用户，完整零泄露防漏模板见 [`CatEacc/vps-clash-runbook`](https://github.com/CatEacc/vps-clash-runbook)。
+- 习惯 Clash / Mihomo 系客户端的用户，完整零泄露防封分流规则见 [`CatEacc/vps-ip-check`](https://github.com/CatEacc/vps-ip-check)。
 
 ---
 
@@ -203,6 +201,22 @@ https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/shadowrocket_a
 | 手机流量能用，家里移动宽带点不开谷歌结果 | 宽带 IPv6 丢包或客户端规则没配好 | 在代理软件设置里关闭 IPv6，并按第 2.5 步导入防漏分流规则 |
 | 淘宝、微信、抖音变慢 | 误开了「全局模式（Global）」 | 立刻切回「规则模式（Rule / 绕过大陆）」 |
 | 只装了 Hy2，3x-ui 面板里看不到节点 | 正常现象！Hy2 走独立官方服务端不归 3x-ui 管 | 想在 3x-ui 里加节点再跑脚本选 `[1]` 或 `[2]` 即可，与 Hy2 共存不冲突 |
+| 日志报 `REALITY: received real certificate` | Xray v26.7.11+ 在 `minClientVer` 留空时默认拦截旧内核客户端 | 确认服务端 `realitySettings.minClientVer` 已设为 `"1.0.0"` 并重启 Xray（或更新客户端到最新版） |
+
+---
+
+## 第 5 步：常用管理命令、核心目录与装完验收
+
+| 用途 | 命令 / 路径 |
+| :--- | :--- |
+| 再次呼出管理菜单 | 重新执行上方一键命令即可（幂等不覆盖已有节点） |
+| 查看服务状态 | `systemctl status xray`（3x-ui 版：`systemctl status x-ui`） |
+| 查看实时报错日志 | `journalctl -u xray -f -n 50` |
+| 重启内核 | `systemctl restart xray` |
+| 核心配置路径 | 无面板版：`/usr/local/etc/xray/config.json`；3x-ui 版：`/etc/x-ui/x-ui.db` |
+| 内核调优文件 | `/etc/sysctl.d/99-zzz-proxy-tuning.conf`（`zzz` 字典序垫底，防止重启被系统覆盖） |
+
+- **装完 100 分防泄露验收**：连上节点后打开 https://cateacc.github.io/check.html 跑一遍，确认出口 IP、DNS、WebRTC 与时区全部一致无泄露。
 
 ---
 

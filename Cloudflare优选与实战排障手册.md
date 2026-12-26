@@ -1,5 +1,3 @@
-# Cloudflare 优选与实战排障手册（逐屏实拍 + 一线真实踩坑）
-
 本页汇总我们在数百台实机部署与维护中遇到的真实高频故障，以及 **Cloudflare 小黄云救砖（4 连拍）** 与 **自有域名 REALITY 偷自己（2 连拍）** 完整实拍步骤。更多原理科普见 https://cateacc.github.io/archives/ 。
 
 ---
@@ -33,6 +31,12 @@
 3. **XHTTP 模式防假死 + Origin Rule 443 回源**：
    - 使用 `VLESS + XHTTP + TLS` 时，服务端 `xhttpSettings.mode` **必须显式设为 `"packet-up"`**（留空或 `"auto"` 在小火箭过 CF 缓冲层时极易出现「能开 Google 首页，点搜索结果打不开 / 后台 0 流量」的假死），客户端链接务必带 `&fp=chrome`；
    - 如果 443 端口已留给 REALITY，让 CF-XHTTP/WS 监听在 `2053`，再到 Cloudflare 后台 `Rules -> Origin Rules` 把 `cf.你的域名` 的 `443` 回源到 `2053`，客户端就能继续走标准 `443` 端口穿透校园网和公司防火墙。
+
+### Cloudflare 常见状态码速查
+- **`521`**：云厂商安全组未放行 TCP 2053（或自定义端口），或 Xray 未运行；
+- **`522`**：DNS A 记录 IP 填错，或源站端口不匹配；
+- **`525` / `526`**：Cloudflare SSL/TLS 模式选错，改为 `Full`（完整）即可；
+- **导入后不通**：检查是否误把 `Host` / `SNI` 改成了优选 IP。
 
 ---
 
